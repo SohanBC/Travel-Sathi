@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Travel Sathi a Tickecting Platform </title>
+
+  <!-- Lottie -->
+  <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+
+  <!-- jsPDF + QR -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    /* minimal adjustments for nav buttons */
+    #global-nav {
+      position: fixed;
+      bottom: 18px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 9999
+    }
+
+    .nav-btn {
+      pointer-events: auto;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .nav-btn.left {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--blue);
+      border: 1px solid rgba(255, 255, 255, 0.08)
+    }
+
+    .nav-btn.right {
+      background: linear-gradient(90deg, var(--purple), var(--blue));
+      color: white
+    }
+
+    /* filter modal (basic) */
+    #filterModal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      z-index: 10010
+    }
+
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55)
+    }
+
+    .modal-card {
+      position: absolute;
+      right: 18px;
+      top: 70px;
+      width: 360px;
+      max-height: 70vh;
+      overflow: auto;
+      background: rgba(20, 24, 36, 0.98);
+      border-radius: 12px;
+      padding: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.06)
+    }
+
+    .filter-section {
+      margin-bottom: 12px
+    }
+
+    .filter-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px
+    }
+
+    .chip {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      cursor: pointer;
+      color: var(--muted)
+    }
+
+    .chip.active {
+      background: linear-gradient(90deg, var(--purple), var(--blue));
+      color: white;
+      border-color: transparent
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- TOP MOVING TICKER -->
+  <div class="top-ticker">
+    <div class="ticker-track">
+      <span>
+        🚆 Travel Sathi — Indian Transport Ticketing Platform •
+        🚌 Book Buses • ✈️ Flights • 🚆 Trains •
+        🔐 Secure Payments • 📞 24×7 Support •
+      </span>
+
+      <!-- duplicate span for seamless loop -->
+      <span>
+        🚆 Travel Sathi — Indian Transport Ticketing Platform •
+        🚌 Book Buses • ✈️ Flights • 🚆 Trains •
+        🔐 Secure Payments • 📞 24×7 Support •
+      </span>
+    </div>
+  </div>
+
+  <!-- LEFT SIDE 3D CUBE AD -->
+  <div class="cube-ad">
+    <div class="cube">
+
+      <div class="face front">
+        <img src="images/rr.jpg">
+        <span>Rolls-Royce</span>
+      </div>
+
+      <div class="face right">
+        <img src="images/gucci.jpg">
+        <span>Gucci</span>
+      </div>
+
+      <div class="face back">
+        <img src="images/lv.jpg">
+        <span>Louis Vuitton</span>
+      </div>
+
+      <div class="face left">
+        <img src="images/ax.jpg">
+        <span>Armani Exchange</span>
+      </div>
+
+      <div class="face top">
+        <img src="images/bmw.jpg">
+        <span>BMW</span>
+      </div>
+
+      <div class="face bottom">
+        <img src="images/benz.jpg">
+        <span>Mercedes-Benz</span>
+      </div>
+
+    </div>
+
+    <div class="ad-tag">Sponsored</div>
+  </div>
+
+  <!-- GLOBAL NAV (ALWAYS PRESENT) -->
+  <div id="global-nav">
+    <button id="btnGoBack" class="nav-btn nav-back">
+      <span class="nav-icon">←</span>
+      <span class="nav-text">Back</span>
+    </button>
+
+    <button id="btnGoLogin" class="nav-btn nav-login">
+      <span class="nav-text">Go To Login</span>
+      <span class="nav-icon">⤴</span>
+    </button>
+  </div>
+
+
+
+
+
+  <!-- background animation -->
+  <canvas id="bgCanvas" class="bg-canvas"></canvas>
+  <div class="blobs">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+  </div>
+
+  <div class="frame">
+
+    <header class="topbar">
+      <div class="brand">
+        <div class="badge">TS</div>
+        <div>
+          <h1 class="brand-title">Travel Sathi</h1>
+          <p class="sub">Indian Transport Ticketing</p>
+        </div>
+      </div>
+
+      <!-- RIGHT SIDE BUTTONS (shown only after login) -->
+      <div class="header-right">
+        <button id="hdrMyBookings" class="btn ghost" style="display:none;">My Bookings</button>
+        <button id="hdrLogout" class="btn ghost" style="display:none;">Logout</button>
+      </div>
+    </header>
+
+    <!-- LOGIN -->
+    <main id="screen-login" class="screen active">
+      <div class="center-card">
+        <h2 class="title">Welcome To Travel Sathi</h2>
+
+        <lottie-player src="https://assets9.lottiefiles.com/packages/lf20_gjmecwii.json" background="transparent"
+          speed="1" autoplay loop style="width:220px;height:220px;margin:18px auto 6px;"></lottie-player>
+
+        <form id="loginForm" class="form">
+          <input id="loginEmail" type="email" placeholder="Email" required>
+          <input id="loginPass" type="password" placeholder="Password" required>
+          <div style="display:flex;gap:8px;margin-top:6px;">
+            <button type="submit" class="btn primary" style="flex:1">Log In</button>
+          </div>
+        </form>
+
+        <div class="or-sep">OR</div>
+
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:flex-start;">
+          <button id="btnLoginGuest" type="button" class="btn ghost" style="min-width:200px">Continue as Guest</button>
+
+          <button type="button" class="btn ghost" style="min-width:200px" onclick="show('screen-signup')">
+            Sign UP</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- SIGNUP -->
+    <main id="screen-signup" class="screen">
+      <div class="center-card">
+        <h2 class="title">Create Account</h2>
+
+        <form id="signupForm" class="form">
+
+          <div class="form-group">
+            <input id="suName" type="text" placeholder="Full Name (no spaces)" required>
+            <small class="error-msg"></small>
+          </div>
+
+          <div class="form-group">
+            <input id="suEmail" type="email" placeholder="Email" required>
+            <small class="error-msg"></small>
+          </div>
+
+          <div class="form-group">
+            <input id="suPhone" type="tel" placeholder="Phone (10 digits)" maxlength="10" required>
+            <small class="error-msg"></small>
+          </div>
+
+          <div class="form-group">
+            <input id="suPass" type="password" placeholder="Password (max 15 chars)" maxlength="15" required>
+            <small class="error-msg"></small>
+          </div>
+
+          <div class="form-group">
+            <input id="suPass2" type="password" placeholder="Confirm Password" required>
+            <small class="error-msg"></small>
+          </div>
+
+          <!-- OTP INPUT (HIDDEN INITIALLY) -->
+          <div class="form-group" id="otpGroup" style="display:none;">
+            <input id="otpInput" type="text" maxlength="6" placeholder="Enter 6-digit OTP" inputmode="numeric" />
+            <small class="error-msg"></small>
+          </div>
+
+          <p class="muted" style="margin-top:10px;">
+            Use letters & numbers, max 15 characters.
+          </p>
+
+          <!-- SAME BUTTON USED FOR BOTH STEPS -->
+          <button id="signupBtn" type="submit" class="btn primary" style="width:100%;margin-top:20px;">
+            Get OTP
+          </button>
+
+          <button type="button" class="btn ghost" style="width:100%;margin-top:10px;"
+            onclick="resetSignupForm(); show('screen-login')">
+            Back to Login
+          </button>
+
+        </form>
+      </div>
+    </main>
+
+
+    <!-- VEHICLE -->
+    <main id="screen-vehicle" class="screen">
+      <div class="center-card">
+        <h2 class="title">Choose Vehicle</h2>
+
+        <div class="vehicles">
+          <div class="vcard" data-type="Bus" onclick="(function(){chosenVehicle='Bus'; show('screen-details');})()">
+            <div class="vicon">🚌</div>
+            <div class="vmeta"><strong class="vlabel" style="font-size:20px">Bus</strong><span><br>Comfort travel</span>
+            </div>
+          </div>
+
+          <div class="vcard" data-type="Train" onclick="(function(){chosenVehicle='Train'; show('screen-details');})()">
+            <div class="vicon">🚆</div>
+            <div class="vmeta"><strong class="vlabel" style="font-size:20px">Train</strong><span><br>Fast & safe</span>
+            </div>
+          </div>
+
+          <div class="vcard" data-type="Flight"
+            onclick="(function(){chosenVehicle='Flight'; show('screen-details');})()">
+            <div class="vicon">✈️</div>
+            <div class="vmeta"><strong class="vlabel" style="font-size:20px">Flight</strong><span><br>Premium</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- DETAILS -->
+    <main id="screen-details" class="screen">
+      <div class="center-card">
+        <h2 class="title">Enter Trip Details</h2>
+        <form id="detailsForm" class="form">
+          <div class="form-row">
+            <div class="input-group">
+              <select id="src">
+                <option value="">Source</option>
+              </select>
+
+              <select id="dst">
+                <option value="">Destination</option>
+              </select>
+
+
+
+            </div>
+
+            <div class="form-row">
+              <input id="tripDate" type="date" required>
+              <select id="passCount">
+                <option value="1">1 Passenger</option>
+                <option value="2">2 Passengers</option>
+                <option value="3">3 Passengers</option>
+                <option value="4">4 Passengers</option>
+                <option value="5">5 Passengers</option>
+              </select>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-top:10px;">
+              <button type="submit" class="btn primary" style="flex:1">Search Options</button>
+            </div>
+        </form>
+      </div>
+    </main>
+
+    <!-- RESULTS -->
+    <main id="screen-results" class="screen">
+      <div class="center-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+          <h2 class="title">Available Options</h2>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button id="btnFilterOpen" class="btn ghost" type="button" title="Open filters">
+              <span style="display:inline-flex;align-items:center;gap:8px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+                  <path d="M3 5h18M6 12h12M10 19h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" />
+                </svg>
+                Filter
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter modal (UI only) -->
+        <div id="filterModal">
+          <div id="filterModalBackdrop" class="modal-backdrop"></div>
+          <div id="filterModalCard" class="modal-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <h3 style="margin:0;color:white">Filters</h3>
+              <button id="filterClose" class="btn ghost" type="button">Close</button>
+            </div>
+            <div id="filterContent" class="modal-content"></div>
+
+            <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end;">
+              <button id="filterClear" class="btn ghost" type="button">Clear All</button>
+              <button id="filterApply" class="btn primary" type="button">Apply Filters</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="ticketInfo" style="margin-top:12px"></div>
+      </div>
+    </main>
+
+    <!-- SUMMARY -->
+    <main id="screen-summary" class="screen">
+      <div class="center-card">
+        <h2 class="title">Review Your Booking</h2>
+        <div id="summaryDetails"></div>
+
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button type="button" class="btn primary" style="flex:1" onclick="show('screen-passengers')">Fill Passenger
+            Details</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- PASSENGERS -->
+    <main id="screen-passengers" class="screen">
+      <div class="center-card">
+        <h2 class="title">Passenger Details</h2>
+        <form id="passengerForm" class="form">
+          <div id="passengerFields"></div>
+          <div style="display:flex;gap:8px;margin-top:12px;">
+            <button type="submit" class="btn primary" style="flex:1">Proceed to Payment</button>
+          </div>
+        </form>
+      </div>
+    </main>
+
+    <!-- PAYMENT -->
+    <main id="screen-payment" class="screen">
+      <div class="center-card payment-card">
+        <h2 class="title neon">Payment Options</h2>
+        <div class="payment-box">
+          <div class="price-box">
+            <span class="summary-label">Amount to Pay</span>
+            <span id="payAmount" class="pay-amount">₹0</span>
+          </div>
+          <h3 class="title" style="font-size:18px;margin-top:10px;">UPI</h3>
+          <div class="pay-option" onclick="simulatePayment('phonepe')">PhonePe</div>
+          <div class="pay-option" onclick="simulatePayment('gpay')">Google Pay</div>
+          <div class="pay-option" onclick="simulatePayment('paytm')">PayTM</div>
+          <h3 class="title" style="font-size:18px;margin-top:14px;">Other Payment Options</h3>
+          <div class="pay-option" onclick="simulatePayment('Cards (Visa / Mastercard / Rupay)')">Cards (Visa /
+            Mastercard / Rupay)</div>
+          <div class="pay-option" onclick="simulatePayment('Netbanking')">Netbanking</div>
+          <div class="pay-option" onclick="simulatePayment('Wallet')">Wallet</div>
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <a href="#summary" class="link">Back</a>
+        </div>
+      </div>
+    </main>
+
+    <!-- FINAL TICKET -->
+    <main id="screen-final" class="screen">
+      <div class="center-card">
+        <h2 class="title">Thank You <span id="finalUser"></span></h2>
+        <p class="muted">Your ticket has been booked successfully!</p>
+
+        <div id="finalTicket"></div>
+
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button id="downloadPdf" type="button" class="btn primary" style="flex:1">Download Ticket (PDF)</button>
+          <br>
+          <button id="btnReturn" type="button" class="btn primary">Book Return</button>
+          <br>
+          <button id="cancelBooking" type="button" class="btn primary">Cancel Booking</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- MY BOOKINGS -->
+    <main id="screen-bookings" class="screen">
+      <div class="center-card">
+        <h2 class="title">My Bookings</h2>
+        <div id="bookingList"></div>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- invisible root used for reliable PDF rendering when needed -->
+  <div id="pdf-root"
+    style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: white; z-index: 999999; display: none; overflow: auto;">
+  </div>
+
+  <!-- Global nav glass buttons (bottom-left/back & bottom-right/login) -->
+  <div id="global-nav">
+    <button id="btnGoBack" class="nav-btn left">← Back</button>
+    <button id="btnGoLogin" class="nav-btn right">Go To Login</button>
+
+  </div>
+
+  <script src="script.js"></script>
+  <img id="hiddenPdfQR" style="display:none;">
+
+  <script>
+    /* -----------------------------
+       BACKGROUND PARTICLE ANIMATION
+    ------------------------------ */
+
+    const canvas = document.getElementById("bgCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+
+    // Create particles
+    let particles = [];
+    const NUM = 55;
+
+    for (let i = 0; i < NUM; i++) {
+      particles.push({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: Math.random() * 2 + 1,
+        dx: (Math.random() - 0.5) * 0.3,
+        dy: (Math.random() - 0.5) * 0.3,
+        alpha: Math.random() * 0.4 + 0.2
+      });
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      particles.forEach(p => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,255,255,${p.alpha})`;
+        ctx.fill();
+
+        p.x += p.dx;
+        p.y += p.dy;
+
+        if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
+        if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+      });
+
+      requestAnimationFrame(animateParticles);
+    }
+
+    animateParticles();
+  </script>
+
+  <footer id="appFooter" class="app-footer">
+    <div class="footer-grid">
+
+      <div>
+        <h4>Travel Sathi</h4>
+        <p>Indian Transport Ticketing Platform</p>
+      </div>
+
+      <div>
+        <h4>Contact Us</h4>
+        <p>📞 +91 98765 43210</p>
+        <p>✉️ travelsathi.support@gmail.com</p>
+        <p>📍 Bengaluru, India</p>
+      </div>
+
+      <div>
+        <h4>Quick Links</h4>
+        <p>About Us</p>
+        <p>Terms & Conditions</p>
+        <p>Privacy Policy</p>
+      </div>
+
+      <div>
+        <h4>Support</h4>
+        <p>FAQs</p>
+        <p>Help Center</p>
+        <p>24×7 Customer Care</p>
+      </div>
+
+    </div>
+
+    <div class="footer-bottom">
+      © 2025 Travel Sathi. Academic Project.
+    </div>
+  </footer>
+
+
+</body>
+
+</html>
